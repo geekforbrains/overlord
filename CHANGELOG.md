@@ -2,6 +2,12 @@
 
 All notable changes to Overlord are documented here.
 
+## [Unreleased]
+
+### Fixed
+
+- Pin `git` at the stable `PATH` location it was found at (e.g. `/opt/homebrew/bin/git`) instead of its versioned symlink target, so a Homebrew `git` upgrade no longer breaks the background service with "Failed to invoke git" on every sync. A service whose pinned `git` has already been removed now falls back to `PATH`.
+
 ## [0.4.3] - 2026-11-11
 
 ### Fixed

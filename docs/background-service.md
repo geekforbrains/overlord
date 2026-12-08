@@ -20,7 +20,7 @@ overlord service uninstall           # stop and remove owned unit + receipt (lea
 ## Safety & ownership model
 
 1. **Clean baseline requirement:** `overlord service install` runs a read-only fleet check first and refuses to install while conflicts or canonical validation errors exist.
-2. **Pinned executable:** The service definition pins the resolved absolute path of the `overlord` binary and builds a minimal deterministic `PATH` around `overlord` and `git`. If you move the `overlord` binary, re-run `overlord service install` (running `install.sh` refreshes an existing service automatically).
+2. **Pinned executable:** The service definition pins the resolved absolute path of the `overlord` binary and builds a minimal deterministic `PATH` around `overlord` and `git`. It pins `git` where `PATH` finds it (such as `/opt/homebrew/bin/git`), not a versioned install, so upgrading `git` doesn't break the watcher. If you move the `overlord` binary, re-run `overlord service install` (running `install.sh` refreshes an existing service automatically).
 3. **Ownership receipt:** Overlord writes an ownership receipt containing the SHA-256 digest of the generated unit file:
    - macOS: `~/Library/Application Support/Overlord/service.json`
    - Linux: `${XDG_STATE_HOME:-~/.local/state}/overlord/service.json`

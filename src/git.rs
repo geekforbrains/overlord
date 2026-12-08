@@ -1,4 +1,5 @@
 use std::env;
+use std::ffi::OsStr;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -6,16 +7,24 @@ use std::process::Command;
 use crate::config::canonical_or_lexical;
 
 pub fn resolve_git_bin() -> PathBuf {
-    if let Ok(explicit) = env::var("OVERLORD_GIT_EXECUTABLE")
-        && !explicit.trim().is_empty()
-    {
-        return PathBuf::from(explicit);
+    let pinned = env::var("OVERLORD_GIT_EXECUTABLE").ok();
+    git_bin_from(pinned.as_deref(), env::var_os("PATH").as_deref())
+}
+
+fn git_bin_from(pinned: Option<&str>, path_var: Option<&OsStr>) -> PathBuf {
+    if let Some(pinned) = pinned.filter(|p| !p.trim().is_empty()) {
+        let pinned = PathBuf::from(pinned);
+        // A package manager can delete a pinned versioned path on upgrade, so fall back to PATH.
+        if pinned.is_file() || !pinned.is_absolute() {
+            return pinned;
+        }
     }
-    if let Ok(path_var) = env::var("PATH") {
-        for dir in env::split_paths(&path_var) {
+    if let Some(path_var) = path_var {
+        for dir in env::split_paths(path_var) {
             let candidate = dir.join("git");
             if candidate.is_file() {
-                return fs::canonicalize(&candidate).unwrap_or(candidate);
+                // Keep the PATH entry, not its symlink target, which names one installed version.
+                return std::path::absolute(&candidate).unwrap_or(candidate);
             }
         }
     }
@@ -239,4 +248,54 @@ fn git_config_missing(repo_dir: &Path, key: &str) -> bool {
         .output()
         .map(|o| !o.status.success() || String::from_utf8_lossy(&o.stdout).trim().is_empty())
         .unwrap_or(true)
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+    use std::os::unix::fs::symlink;
+
+    /// Lays out a Homebrew-style install: a versioned binary behind a stable `bin/git` link.
+    fn homebrew_git(root: &Path) -> (PathBuf, PathBuf) {
+        let versioned = root.join("Cellar/git/2.56.1/bin/git");
+        fs::create_dir_all(versioned.parent().unwrap()).unwrap();
+        fs::write(&versioned, "").unwrap();
+        let stable = root.join("bin/git");
+        fs::create_dir_all(stable.parent().unwrap()).unwrap();
+        symlink(&versioned, &stable).unwrap();
+        (stable, versioned)
+    }
+
+    #[test]
+    fn keeps_the_stable_path_git_is_found_at() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (stable, _) = homebrew_git(tmp.path());
+        let path_var = tmp.path().join("bin").into_os_string();
+
+        assert_eq!(git_bin_from(None, Some(&path_var)), stable);
+    }
+
+    #[test]
+    fn uses_a_pinned_git_that_exists() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (_, versioned) = homebrew_git(tmp.path());
+        let path_var = tmp.path().join("bin").into_os_string();
+
+        assert_eq!(git_bin_from(versioned.to_str(), Some(&path_var)), versioned);
+        assert_eq!(
+            git_bin_from(Some("git"), Some(&path_var)),
+            PathBuf::from("git")
+        );
+    }
+
+    #[test]
+    fn falls_back_to_path_when_the_pinned_git_was_removed() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (stable, _) = homebrew_git(tmp.path());
+        let path_var = tmp.path().join("bin").into_os_string();
+        let removed = tmp.path().join("Cellar/git/2.56.0_2/bin/git");
+
+        assert_eq!(git_bin_from(removed.to_str(), Some(&path_var)), stable);
+        assert_eq!(git_bin_from(Some("  "), Some(&path_var)), stable);
+    }
 }
