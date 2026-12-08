@@ -15,7 +15,7 @@ curl -fsSL https://raw.githubusercontent.com/geekforbrains/overlord/main/install
 Pin a specific release or custom install directory with environment variables:
 
 ```sh
-OVERLORD_VERSION=v0.4.0 OVERLORD_INSTALL_DIR="$HOME/.local/bin" \
+OVERLORD_VERSION=v0.4.4 OVERLORD_INSTALL_DIR="$HOME/.local/bin" \
   sh -c "$(curl -fsSL https://raw.githubusercontent.com/geekforbrains/overlord/main/install.sh)"
 ```
 
@@ -109,7 +109,8 @@ Review the requested change. Lead with actionable findings and cite files.
 - **User scope:** When `~/.agents/AGENTS.md` exists, Overlord links `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, and `~/.gemini/AGENTS.md` to `../.agents/AGENTS.md`.
 - **Project scopes:** For discovered projects (and direct children of configured `roots` that carry `AGENTS.md` or `CLAUDE.md`), Overlord links `<project>/CLAUDE.md -> AGENTS.md`.
 - If a scope only has a regular `CLAUDE.md` file and no `AGENTS.md`, Overlord adopts it into `AGENTS.md` and replaces `CLAUDE.md` with a relative symlink.
-- Upstream repositories whose `CLAUDE.md` delegates via `@AGENTS.md` (or `@./AGENTS.md`) are recognized and left untouched so upstream working trees stay clean.
+- Repositories whose `CLAUDE.md` delegates via `@AGENTS.md` (or `@./AGENTS.md`), or otherwise explicitly references `AGENTS.md` (such as `See [AGENTS.md](AGENTS.md)`), are recognized and left untouched so upstream working trees stay clean.
+- `AGENTS.md` must be a regular file. If it is a symlink to `CLAUDE.md`, Overlord reports `invalid-instructions`, and `overlord service install` refuses to run until you swap them.
 
 ### 4. Git boundary
 
@@ -126,7 +127,7 @@ Review the requested change. Lead with actionable findings and cite files.
 | `overlord sync [--dry-run] [--json]` | Reconcile skills, agents, and `AGENTS.md` links across all scopes. |
 | `overlord watch` | Run an initial sync, then watch managed roots and rescan every 5s until `SIGINT`/`SIGTERM`. |
 | `overlord service install [--dry-run]` | Preview or install and start the per-user LaunchAgent (macOS) or systemd user unit (Linux). |
-| `overlord service status` | Check ownership receipt, pinned binary, and service manager state. |
+| `overlord service status` | Check that the installed service definition is current and the watcher is running. |
 | `overlord service logs` | Print recent service logs. |
 | `overlord service uninstall` | Stop and remove the Overlord-owned service definition and receipt while keeping all files intact. |
 
