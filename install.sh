@@ -2,7 +2,7 @@
 # Install Overlord from GitHub Releases (macOS & Linux).
 # Usage:
 #   curl -fsSL https://raw.githubusercontent.com/geekforbrains/overlord/main/install.sh | sh
-#   OVERLORD_VERSION=v0.4.0 OVERLORD_INSTALL_DIR="$HOME/.local/bin" sh install.sh
+#   OVERLORD_VERSION=v0.4.4 OVERLORD_INSTALL_DIR="$HOME/.local/bin" sh install.sh
 set -eu
 
 REPO="${OVERLORD_REPO:-geekforbrains/overlord}"

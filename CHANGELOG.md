@@ -2,11 +2,12 @@
 
 All notable changes to Overlord are documented here.
 
-## [Unreleased]
+## [0.4.4] - 2026-12-08
 
 ### Fixed
 
 - Pin `git` at the stable `PATH` location it was found at (e.g. `/opt/homebrew/bin/git`) instead of its versioned symlink target, so a Homebrew `git` upgrade no longer breaks the background service with "Failed to invoke git" on every sync. A service whose pinned `git` has already been removed now falls back to `PATH`.
+- Correct the docs on how `overlord service` recognizes its own service file, and on which `CLAUDE.md` files are left untouched.
 
 ## [0.4.3] - 2026-11-11
 
@@ -118,7 +119,8 @@ This is a macOS-first prerelease for broader testing. The launchd path has end-t
 - Stops user provider propagation when the required canonical commit fails.
 - Keeps conflicts and invalid definitions visible without choosing a winner.
 
-[Unreleased]: https://github.com/geekforbrains/overlord/compare/v0.4.3...HEAD
+[Unreleased]: https://github.com/geekforbrains/overlord/compare/v0.4.4...HEAD
+[0.4.4]: https://github.com/geekforbrains/overlord/compare/v0.4.3...v0.4.4
 [0.4.3]: https://github.com/geekforbrains/overlord/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/geekforbrains/overlord/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/geekforbrains/overlord/compare/v0.4.0...v0.4.1
